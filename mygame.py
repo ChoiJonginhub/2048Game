@@ -23,6 +23,50 @@ TILE_COLORS = {
 DEFAULT_COLOR = TILE_COLORS[0]
 
 
+def rotate(is_cw, board_map):
+    new_map = None
+    if is_cw:  # 시계방향 회전
+        new_map = [list(row) for row in zip(*board_map[::-1])]
+    else:  # 반시계방향 회전
+        new_map = [list(row) for row in zip(*board_map)][::-1]
+    return new_map
+
+
+def merge_row(row):
+    new_row = []
+    skip_merge = False
+    for i in range(NUM_GRID):
+        if skip_merge is True:
+            skip_merge = False
+            continue
+        if row[i] == 0:
+            continue
+        elif i+1 < len(row) and row[i] == row[i+1]:
+            new_row.append(row[i]*2)
+            skip_merge = True
+        elif i < len(row):
+            new_row.append(row[i])
+    while len(new_row) < NUM_GRID:
+        new_row.append(0)
+    return new_row
+
+
+def push_and_merge(rotate_times, board_map):
+    rotated_map = board_map
+    # Rotate cw90 * rotate_times
+    for _ in range(rotate_times):
+        rotated_map = rotate(True, rotated_map)
+    # Merge row
+    new_board = []
+    for row in rotated_map:
+        new_row = merge_row(row)
+        new_board.append(new_row)
+    # Rotate ccw90 * rotate_times
+    for _ in range(new_board):
+        new_board = rotate(False, new_board)
+    return new_board
+
+
 def draw_cell(screen, row, column, value):
     rect = pygame.Rect(column*GRID_SIZE+TILE_MARGIN,
                        row*GRID_SIZE + TILE_MARGIN,
@@ -58,29 +102,20 @@ if __name__ == "__main__":
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.KEYDOWN:
+                rotate_times = -1
                 match event.key:
                     case pygame.K_LEFT:
-                        if board_map[1][0] == 0:
-                            board_map[1][0] = 2
-                        else:
-                            board_map[1][0] *= 2
+                        rotate_times = 0
                     case pygame.K_RIGHT:
-                        if board_map[2][3] == 0:
-                            board_map[2][3] = 2
-                        else:
-                            board_map[2][3] *= 2
+                        rotate_times = 2
                     case pygame.K_UP:
-                        if board_map[0][2] == 0:
-                            board_map[0][2] = 2
-                        else:
-                            board_map[0][2] *= 2
+                        rotate_times = 3
                     case pygame.K_DOWN:
-                        if board_map[3][1] == 0:
-                            board_map[3][1] = 2
-                        else:
-                            board_map[3][1] *= 2
+                        rotate_times = 1
                     case _:
                         pass
+                if rotate_times != -1:
+                    push_and_merge(rotate_times, board_map)
 
         # fill the screen with a color to wipe away anything from last frame
         render_board(screen, board_map)
